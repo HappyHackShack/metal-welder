@@ -1,0 +1,12 @@
+---
+- name: Prepare workstation for Welder Installtion
+  hosts: all
+  become: false
+  gather_facts: false
+  vars:
+
+  tasks:
+    - name: Include the welder-server role (prepare)
+      include_role:
+        name: welder-server
+        tasks_from: prepare

@@ -1,0 +1,12 @@
+---
+- name: Install and configure Welder
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+
+  tasks:
+    - name: Include the welder-server role
+      tags: always
+      include_role:
+        name: welder-server

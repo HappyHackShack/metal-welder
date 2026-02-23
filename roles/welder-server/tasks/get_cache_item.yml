@@ -1,0 +1,11 @@
+- name: Check if file exists ..
+  ansible.builtin.stat:
+    path: ./cache/{{ item.name }}
+  register: item_status
+
+- name: Fetch Item from URL
+  when: not item_status.stat.exists
+  ansible.builtin.get_url:
+    url: "{{ item.base_url }}/{{ item.name }}"
+    dest: ./cache
+    mode: '0644'

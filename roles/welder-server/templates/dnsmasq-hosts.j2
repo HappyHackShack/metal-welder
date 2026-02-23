@@ -1,0 +1,5 @@
+# Specific hosts that can get a DHCP response
+
+{% for item in WELDER_HOSTS %}
+#dhcp-host={{item.mac}},{{item.ip}},{{item.hostname}}
+{% endfor %}

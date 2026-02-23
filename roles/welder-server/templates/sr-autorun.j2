@@ -1,0 +1,7 @@
+#!/bin/bash
+
+hostname=$( cat /proc/cmdline | tr ' ' '\n' | grep hostname | awk -F= '{print $2}' )
+hostnamectl hostname $hostname
+
+wget http://{{ WELDER_IP_ADDR }}/systemrescue/$hostname.sh
+bash ${hostname}.sh

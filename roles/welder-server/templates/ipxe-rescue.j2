@@ -1,0 +1,21 @@
+#!ipxe
+# Boot SystemRescue Script
+
+echo "My MAC is ${mac} "
+
+# Enable the next line to pause the process for debugging
+#shell
+
+# Set the base URL for your files
+set base-url http://{{ WELDER_IP_ADDR }}/systemrescue/boot/x86_64
+
+# Load the kernel and specify boot arguments
+# 'archisobasedir' tells the system where to find its files
+# 'archiso_http_srv' provides the URL to the .sfs file
+kernel ${base-url}/vmlinuz archisobasedir=systemrescue archiso_http_srv=http://{{ WELDER_IP_ADDR }}/ ip=dhcp hostname=${hostname} ar_source=http://{{ WELDER_IP_ADDR }}/
+
+# Load the initrd image
+initrd ${base-url}/sysresccd.img
+
+# Execute the boot process
+boot

@@ -1,0 +1,33 @@
+---
+
+# Define the Global settings (usually ALL servers)
+WELDER_SSH_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO+hJzcefRs5Db73Kk2BAJUeWCOALvFZeGHSc7OUsdR2 james@kate.home.town
+WELDER_DNS_DOMAIN: anywhere.com
+WELDER_DNS_SERVER1: 192.168.99.1
+WELDER_DNS_SERVER2: 192.168.99.2
+
+WELDER_SYSRESCUE_ISO: systemrescue-12.03-amd64.iso
+WELDER_SYSRESCUE_URL: "https://fastly-cdn.system-rescue.org/releases/12.03/{{ SYSRESCUE_ISO }}"
+
+WELDER_CLOUD_IMAGES:
+  - name: Rocky-10-GenericCloud-LVM-10.1-20251116.0.x86_64.qcow2
+    base_url: https://dl.rockylinux.org/pub/rocky/10.1/images/x86_64
+    tag: rocky10-1-lvm
+  - name: Rocky-10-GenericCloud-Base-10.1-20251116.0.x86_64.qcow2
+    base_url: https://dl.rockylinux.org/pub/rocky/10/images/x86_64
+    tag: rocky10-1-base
+
+# Now define the Per-Server settings
+WELDER_INTERFACE: eth0
+WELDER_IP_ADDR: 192.168.17.1
+WELDER_NETWORK: "192.168.17.0"
+WELDER_NETMASK: 24
+WELDER_GATEWAY: 192.168.17.254
+
+WELDER_HOSTS:
+  - hostname: host001
+    ip: 192.168.17.101
+    mac: '11:22:33:44:55:66'
+    interface: eth0
+    disk: /dev/sda
+    cloud_tag: rocky10-1-base

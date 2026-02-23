@@ -1,0 +1,9 @@
+[Unit]
+Description=Listen on port 8080 for my Welder Callback
+
+[Socket]
+ListenStream=8080
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

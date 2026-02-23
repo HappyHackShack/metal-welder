@@ -1,0 +1,12 @@
+- name: Check if file exists ..
+  ansible.builtin.stat:
+    path: ./cache/{{ item.tag }}.raw.gz
+  register: raw_gz
+
+- name: Convert Qcow to raw.gz
+  when: not raw_gz.stat.exists
+  ansible.builtin.shell:
+    chdir: cache
+    cmd: |
+      qemu-img convert -O raw {{ item.name }} {{ item.tag }}.raw
+      gzip {{ item.tag }}.raw

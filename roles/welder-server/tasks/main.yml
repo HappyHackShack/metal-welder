@@ -1,0 +1,211 @@
+---
+- name: Debug
+  #tags: test
+  ansible.builtin.debug:
+    msg: "Listen on {{ WELDER_INTERFACE }} / {{ WELDER_IP_ADDR }} on {{ WELDER_NETWORK }}"
+
+# Initial Installation
+- name: Initial installation block
+  block:
+    - name: Install the required packages
+      ansible.builtin.package:
+        name:
+          - dnsmasq
+          # A new version of this is needed (e.g. Fedora-40) | Rocky 9.4 is 4 years too old
+          - ipxe-bootimgs-x86
+          - nginx
+          - qemu-img
+          - wget
+
+    # Firewall
+    - name: Enable required services through firewall
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        state: enabled
+        permanent: true
+        immediate: true
+        offline: true
+      loop:
+        - dhcp
+        - tftp
+        - http
+
+# DNSMASQ Base
+- name: DNSMASQ Base config block
+  block:
+    - name: Ensure basic dnsmasq config
+      ansible.builtin.template:
+        src: dnsmasq.j2
+        dest: /etc/dnsmasq.d/welder.conf
+        mode: '0644'
+        owner: root
+    - name: Create /var/lib/tftpboot
+      file:
+        path: /var/lib/tftpboot
+        state: directory
+        mode: '0755'
+    - name: Copy the iPXE loader in place
+      ansible.builtin.copy:
+        remote_src: true
+        src: /usr/share/ipxe/ipxe-x86_64.efi
+        dest: /var/lib/tftpboot/ipxe.efi
+        mode: "0644"
+    - name: Allow TFTP to access its boot directory
+      community.general.sefcontext:
+        target: '/var/lib/tftpboot(/.*)?'
+        setype: tftpdir_t
+        state: present
+      register: tftp_secontext
+    - name: Apply new SELinux context to files
+      ansible.builtin.shell: restorecon -Rv /var/lib/tftpboot
+      when: tftp_secontext.changed
+
+# NGINX Base
+- name: NGINX Base config block
+  block:
+    - name: Ensure html directories
+      ansible.builtin.file:
+        path: "{{ HTML_DIR }}/{{ item }}"
+        state: directory
+        owner: nginx
+        mode: '0755'
+      loop:
+        - cidata
+        - ipxe
+        - systemrescue
+    - name: Put iPXE files in place
+      ansible.builtin.template:
+        src: ipxe-{{ item }}.j2
+        dest: "{{ HTML_DIR }}/ipxe/{{ item }}"
+        owner: root
+        mode: "0644"
+      loop:
+        - stage1
+        - local
+        - rescue
+        - shell
+    - name: Copy SysRescue ISO
+      ansible.builtin.copy:
+        src: "cache/{{ WELDER_SYSRESCUE_ISO }}"
+        dest: "{{ HTML_DIR }}"
+        mode: '0644'
+        owner: root
+        force: false
+    - name: Check for SysRescue Boot files
+      ansible.builtin.stat:
+        path: "{{ HTML_DIR }}/systemrescue/boot"
+      register: sr_boot
+    - name: Extract SysRescue boot files
+      when: not sr_boot.stat.exists
+      ansible.builtin.shell:
+        chdir: "{{ HTML_DIR }}"
+        cmd: |
+          mount {{ WELDER_SYSRESCUE_ISO }} /mnt
+          mkdir -p systemrescue/boot/x86_64 systemrescue/x86_64
+          cp /mnt/sysresccd/boot/x86_64/* systemrescue/boot/x86_64
+          cp /mnt/sysresccd/x86_64/* systemrescue/x86_64
+          umount /mnt
+    - name: Put SystemRescue Scripts in place
+      ansible.builtin.template:
+        src: sr-{{ item }}.j2
+        dest: "{{ HTML_DIR }}/{{ item }}"
+        owner: root
+        mode: "0644"
+      loop:
+        - autorun
+        - install.sh
+        - rescue.sh
+    - name: Copy Cloud Images
+      ansible.builtin.copy:
+        src: "cache/{{ item.tag }}.raw.gz"
+        dest: "{{ HTML_DIR }}"
+        mode: '0644'
+        owner: root
+        force: false
+      loop: "{{ WELDER_CLOUD_IMAGES }}"
+
+# Put all the Callback stuff in place
+- name: Callback block
+  tags: callback
+  block:
+    - name: Put Callback Socket & Service in place
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: /etc/systemd/system/welder-{{ item }}
+        owner: root
+        mode: '0644'
+      loop:
+        - callback.socket
+        - callback@.service
+    - name: Enable Callback Socket
+      ansible.builtin.service:
+        name: welder-callback.socket
+        enabled: true
+        state: started
+        daemon_reload: true
+    - name: Put Callback Script in place
+      ansible.builtin.copy:
+        src: callback.sh
+        dest: /usr/local/bin/welder-callback.sh
+        owner: root
+        mode: '0755'
+    - name: Ensure SEBool for NGINX
+      ansible.posix.seboolean:
+        name: httpd_can_network_connect
+        state: true
+        persistent: true
+    - name: Put NGINX config in place
+      ansible.builtin.copy:
+        src: callback.conf
+        dest: /etc/nginx/default.d/
+
+# Finally ...
+- name: Finally block
+  tags:
+    - finally
+  block:
+    - name: Put Welder Helper script in place
+      ansible.builtin.copy:
+        src: welder.sh
+        dest: "/usr/local/sbin/welder"
+        owner: root
+        mode: "0755"
+    - name: Ensure Services are running
+      ansible.builtin.service:
+        name: "{{ item }}"
+        enabled: true
+        state: restarted
+      loop:
+        - dnsmasq
+        - nginx
+
+# ---------------------------------------------------------------------------------------------
+- name: Configure
+  tags:
+    - config
+  block:
+    - name: Ensure dnsmasq config for hosts
+      ansible.builtin.template:
+        src: dnsmasq-hosts.j2
+        dest: /etc/dnsmasq.d/hosts.conf
+        mode: '0644'
+        owner: root
+    - name: Now restart dnsmasq service
+      ansible.builtin.service:
+        name: dnsmasq
+        state: restarted
+    - name: Ensure each host has an iPXE file
+      ansible.builtin.shell:
+        chdir: "{{ HTML_DIR }}/ipxe/"
+        cmd: cat local > {{ item.hostname }} && chown nginx {{ item.hostname }}
+        creates: "{{ HTML_DIR }}/ipxe/{{ item.hostname }}"
+      loop: "{{ WELDER_HOSTS }}"
+    - name: Put CI-Data in place
+      include_tasks: create-ci-data.yml
+      loop: "{{ WELDER_HOSTS }}"
+    - name: Ensure Post rescue script exists
+      ansible.builtin.shell:
+        chdir: "{{ HTML_DIR }}/systemrescue/"
+        cmd: cat ../rescue.sh > {{ item.hostname }}.sh
+        creates: "{{ HTML_DIR }}/systemrescue/{{ item.hostname }}.sh"
+      loop: "{{ WELDER_HOSTS }}"

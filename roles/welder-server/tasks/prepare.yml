@@ -1,0 +1,24 @@
+# Preparation (Image fetching etc)
+- name: Debug
+  debug:
+    msg: "Preparing"
+
+- name: Preparation block
+  tags: always
+  delegate_to: localhost
+  become: false
+  block:
+    - name: Ensure cache exists
+      ansible.builtin.file:
+        path: ./cache
+        state: directory
+        mode: '0755'
+    - include_tasks: get_cache_item.yml
+      vars:
+        item:
+          name: "{{ WELDER_SYSRESCUE_ISO }}"
+          base_url: "{{ WELDER_SYSRESCUE_URL }}"
+    - include_tasks: get_cache_item.yml
+      loop: "{{ WELDER_CLOUD_IMAGES }}"
+    - include_tasks: qcow_to_raw.yml
+      loop: "{{ WELDER_CLOUD_IMAGES }}"

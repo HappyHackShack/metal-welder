@@ -1,0 +1,20 @@
+interface={{ WELDER_INTERFACE }}
+
+# Disable DNS
+port=0
+
+# Configure TFTP
+enable-tftp
+tftp-root=/var/lib/tftpboot
+
+# Configure DHCP
+#log-dhcp
+dhcp-range={{ WELDER_NETWORK }},static
+dhcp-option=option:dns-server,{{ WELDER_IP_ADDR }}
+
+# Default boot image
+dhcp-boot=ipxe.efi
+
+# Second time, should be iPXE
+dhcp-userclass=set:ipxe,iPXE
+dhcp-boot=tag:ipxe,http://{{ WELDER_IP_ADDR }}/ipxe/stage1

@@ -1,0 +1,20 @@
+---
+
+WELDER_INTERFACE: enp2s0
+WELDER_IP_ADDR: 172.16.17.1
+WELDER_NETWORK: "172.16.17.0"
+WELDER_GATEWAY: 172.16.17.254
+
+WELDER_HOSTS:
+  - hostname: batman
+    ip: 172.16.17.101
+    mac: '10:65:30:26:7e:9b'
+    interface: enp0s31f6
+    disk: /dev/sda
+    cloud_tag: rocky10-1-base
+  - hostname: robin
+    ip: 172.16.17.199
+    mac: '10:20:30:40:50:60'
+    interface: enp0s31f6
+    disk: /dev/sda
+    cloud_tag: rocky10-1-lvm

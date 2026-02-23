@@ -1,0 +1,24 @@
+#!/bin/bash
+# INSTALL Script
+
+hostname=$( cat /proc/cmdline | tr ' ' '\n' | grep hostname | awk -F= '{print $2}' )
+
+wget http://{{ WELDER_IP_ADDR }}/cidata/$hostname/image.raw.gz
+wget http://{{ WELDER_IP_ADDR }}/cidata/$hostname/network-config
+wget http://{{ WELDER_IP_ADDR }}/cidata/$hostname/meta-data
+wget http://{{ WELDER_IP_ADDR }}/cidata/$hostname/user-data
+
+echo "WRITING cloud image to /dev/sda ..."
+gunzip < image*.gz | dd of=/dev/sda bs=4M
+
+echo "Creating CIDATA partition"
+parted --script --fix /dev/sda print
+echo "mkpart CIDATA fat32 -100M -1" | parted /dev/sda
+mkdosfs -n CIDATA /dev/sda5
+mount /dev/sda5 /mnt
+cp network-config meta-data user-data mnt
+umount mnt
+
+# Send callback signal, then reboot
+curl http://{{ WELDER_IP_ADDR }}/callback/$hostname
+reboot

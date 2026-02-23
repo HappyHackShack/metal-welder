@@ -1,0 +1,13 @@
+[Unit]
+Description=Run Welder Callback Script on Connection
+
+[Service]
+# Use '-' before the path if you want to ignore non-zero exit codes
+ExecStart=/usr/local/bin/welder-callback.sh
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+User=nginx
+
+[Install]
+WantedBy=multi-user.target

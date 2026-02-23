@@ -1,0 +1,11 @@
+#cloud-config
+
+hostname: {{ item.hostname }}.{{ WELDER_DNS_DOMAIN }}
+
+users:
+- name: rocky
+  ssh_authorized_keys:
+  - {{ WELDER_SSH_KEY }}
+
+runcmd:
+- touch /etc/cloud/cloud-init.disabled

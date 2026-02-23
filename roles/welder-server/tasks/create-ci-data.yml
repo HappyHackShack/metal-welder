@@ -1,0 +1,35 @@
+---
+
+- name: Create dir for {{ item.hostname }} cidata
+  ansible.builtin.file:
+    path: "{{ HTML_DIR }}/cidata/{{ item.hostname }}"
+    state: directory
+    owner: root
+    mode: "0755"
+
+- name: Create symlink for {{ item.hostname }} image
+  ansible.builtin.file:
+    state: link
+    dest: "{{ HTML_DIR }}/cidata/{{ item.hostname }}/image.raw.gz"
+    src: "{{ HTML_DIR }}/{{ item.cloud_tag }}.raw.gz"
+
+- name: Create {{ item.hostname }} network-config
+  ansible.builtin.template:
+    src: ci-network.j2
+    dest: "{{ HTML_DIR }}/cidata/{{ item.hostname }}/network-config"
+    owner: root
+    mode: "0644"
+
+- name: Create {{ item.hostname }} meta-data
+  ansible.builtin.template:
+    src: ci-meta-data.j2
+    dest: "{{ HTML_DIR }}/cidata/{{ item.hostname }}/meta-data"
+    owner: root
+    mode: "0644"
+
+- name: Create {{ item.hostname }} user-data
+  ansible.builtin.template:
+    src: ci-user-data.j2
+    dest: "{{ HTML_DIR }}/cidata/{{ item.hostname }}/user-data"
+    owner: root
+    mode: "0644"

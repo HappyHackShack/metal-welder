@@ -1,0 +1,15 @@
+network:
+  version: 2
+  ethernets:
+    {{ item.interface }}:
+      dhcp4: no
+      addresses: [ {{ item.ip }}/{{ WELDER_NETMASK }} ]
+      routes:
+      - to: 0.0.0.0/0
+        via: {{ WELDER_GATEWAY }} 
+      nameservers:
+        addresses:
+        - {{ WELDER_DNS_SERVER1 }}
+        - {{ WELDER_DNS_SERVER2 }}
+        search:
+        - {{ WELDER_DNS_DOMAIN }}
