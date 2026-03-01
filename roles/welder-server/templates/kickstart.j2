@@ -1,0 +1,40 @@
+# See: https://docs.rockylinux.org/10/guides/automation/kickstart-rocky/
+# and: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/automatically_installing_rhel/kickstart-commands-and-options-reference
+
+lang en_GB.UTF-8
+# See: /usr/lib/kbd/keymaps/xkb/
+keyboard --vckeymap='gb' --xlayouts='gb'
+
+# Use: timedatectl list-timezones
+timezone Europe/London --utc
+
+# Use: openssl passwd -6
+user --name rocky --password $6$LfJTvv/C8jAqYR0N$etVL09UKD9.owoP5tMqupivi82Jj6.IC7iTIYYqxc7d/Jmx7ZfRYCH5r15qylZr01NiNqBT083QkOxmvnZClN. --iscrypted --groups=wheel
+
+%addon com_redhat_kdump --disable
+%end
+reboot
+text
+skipx
+
+url --url=http://download.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os --proxy="http://172.16.17.1:3128"
+repo --name="AppStream" --baseurl=http://download.rockylinux.org/pub/rocky/10/AppStream/x86_64/os --proxy="http://172.16.17.1:3128"
+
+# Disks
+ignoredisk --only-use=sda
+autopart --nohome --noswap
+clearpart --all --initlabel
+
+# Network & security
+network --device=enp0s31f6 --hostname=batman --bootproto=static --ip=172.16.17.101 --netmask=255.255.255.0 --gateway=172.16.17.1 --nameserver=172.16.17.1 --activate
+firewall --enabled --ssh
+firstboot --disable
+
+%packages
+@^server-product-environment
+%end
+
+%post
+# Put your commands here :)
+lvresize /dev/rl_*/root -r -l +100%FREE
+%end
